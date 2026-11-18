@@ -4,3 +4,15 @@ infrastructure/cdk.out/
 infrastructure/dist-config*.json
 
 password-manager/config.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/

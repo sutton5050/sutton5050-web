@@ -4,7 +4,7 @@ and generate the JWT secret.
 
 Usage:
     cd sutton5050-web
-    python scripts/setup.py
+    python3 scripts/setup.py
 """
 
 import hashlib

@@ -65,11 +65,26 @@ sutton5050-web/
 └── .github/workflows/deploy.yml
 ```
 
+## Making changes (day to day)
+
+Development happens on macOS. You don't need AWS tools installed locally just
+to edit the site:
+
+1. Edit files (dashboard, password manager, or `milly-whitefield/`)
+2. `git add`, `git commit`, `git push` to `main`
+3. GitHub Actions deploys everything automatically (see [CI/CD](#cicd-github-actions))
+
+To preview static pages locally, open the HTML file in a browser or run
+`python3 -m http.server` from the folder.
+
+The prerequisites below are only needed to deploy or run `scripts/setup.py`
+from your own machine.
+
 ## Prerequisites
 
-- AWS CLI configured (`aws configure`)
-- Node.js 18+ and `npm install -g aws-cdk`
-- Python 3.12+
+- AWS CLI configured (`aws configure`) — `brew install awscli`
+- Node.js 18+ and `npm install -g aws-cdk` — `brew install node`
+- Python 3.12+ — `brew install python@3.12` (the macOS system `python3` is too old)
 - CDK bootstrapped in `eu-west-2` (run once per account/region):
   ```
   cdk bootstrap aws://902672427642/eu-west-2
@@ -81,7 +96,7 @@ sutton5050-web/
 
 ```bash
 cd infrastructure
-pip install -r requirements.txt
+pip3 install -r requirements.txt
 ```
 
 ### 2. Deploy the backend stack
@@ -115,7 +130,7 @@ Run the setup script once to store your password hash and generate secrets:
 
 ```bash
 cd ..  # back to project root
-python scripts/setup.py
+python3 scripts/setup.py
 ```
 
 This will:
@@ -179,7 +194,7 @@ must be set in GitHub → Settings → Secrets.
 Re-run the setup script:
 
 ```bash
-python scripts/setup.py
+python3 scripts/setup.py
 ```
 
 Existing entries remain accessible — the encryption salt is unchanged, only the
