@@ -92,8 +92,13 @@ class BackendStack(cdk.Stack):
             integration=entries_int,
         )
         api.add_routes(
+            path="/entries/order",
+            methods=[apigwv2.HttpMethod.PUT],
+            integration=entries_int,
+        )
+        api.add_routes(
             path="/entries/{id}",
-            methods=[apigwv2.HttpMethod.DELETE],
+            methods=[apigwv2.HttpMethod.PUT, apigwv2.HttpMethod.DELETE],
             integration=entries_int,
         )
 

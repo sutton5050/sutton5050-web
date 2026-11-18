@@ -1,7 +1,8 @@
 // ── App cards ─────────────────────────────────────────────────────────────────
 // Add or update entries here to change what appears on the dashboard.
 // Set live: true and add an href when an app is ready to use.
-// Use icon: "emoji" for emoji, or favicon: "domain.com" to pull the site's icon.
+// Use favicon: "domain.com" to pull the site's icon, or icon: "lock" for a
+// built-in line icon (see ICONS below).
 // Set search: "term" to match against vault entries in credential-copy mode.
 // Set noCredentials: true to always navigate normally (e.g. the password manager itself).
 
@@ -50,7 +51,7 @@ const apps = [
     live: true,
   },
   {
-    icon: "🔐",
+    icon: "lock",
     title: "Password Manager",
     desc: "Encrypted password vault — all crypto happens in your browser.",
     href: "/passwords",
@@ -87,11 +88,18 @@ const apps = [
 
 // ── Render ────────────────────────────────────────────────────────────────────
 
+const ICONS = {
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+};
+
+const ARROW_SVG =
+  '<svg class="icon card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
 function iconHtml(app) {
   if (app.favicon) {
-    return `<img class="card-favicon" src="https://www.google.com/s2/favicons?domain=${app.favicon}&sz=64" alt="${app.title} icon" />`;
+    return `<span class="logo-tile"><img src="https://www.google.com/s2/favicons?domain=${app.favicon}&sz=64" alt="" loading="lazy" /></span>`;
   }
-  return `<div class="card-icon">${app.icon}</div>`;
+  return `<span class="logo-tile"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[app.icon] || ""}</svg></span>`;
 }
 
 function renderCards() {
@@ -99,21 +107,22 @@ function renderCards() {
 
   grid.innerHTML = apps
     .map((app, i) => {
+      const delay = `style="animation-delay:${60 + i * 35}ms"`;
       if (app.live) {
         return `
-        <a class="card" href="${app.href}" data-app-index="${i}">
+        <a class="card" href="${app.href}" data-app-index="${i}" ${delay}>
           ${iconHtml(app)}
+          ${ARROW_SVG}
           <div class="card-title">${app.title}</div>
           <div class="card-desc">${app.desc}</div>
-          <span class="badge badge-live">Open</span>
         </a>`;
       }
       return `
-      <div class="card inactive" data-app-index="${i}">
+      <div class="card inactive" data-app-index="${i}" ${delay}>
         ${iconHtml(app)}
         <div class="card-title">${app.title}</div>
         <div class="card-desc">${app.desc}</div>
-        <span class="badge badge-soon">Coming soon</span>
+        <span class="badge-soon">Coming soon</span>
       </div>`;
     })
     .join("");

@@ -3,97 +3,163 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Password Manager</title>
+    <meta name="theme-color" content="#09090b" />
+    <title>Vault · sutton5050</title>
     <!-- Base ensures relative paths (styles.css, config.json) always resolve
          from /passwords/ regardless of whether the URL has a trailing slash -->
     <base href="/passwords/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
 
+    <!-- Icon sprite — referenced with <use href="#i-name"> -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.7 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></symbol>
+    </svg>
+
     <!-- ── Login ──────────────────────────────────────────────── -->
-    <div id="login">
-      <div class="login-box">
-        <div class="icon">🔐</div>
-        <h1>Password Manager</h1>
-        <p>Enter your master password to unlock</p>
-        <input
-          class="input"
-          type="password"
-          id="master-pw"
-          placeholder="Master password"
-          onkeydown="if(event.key==='Enter') unlock()"
-          autofocus
-        />
-        <button class="btn btn-primary" id="unlock-btn" onclick="unlock()">Unlock</button>
+    <main id="login">
+      <div class="login-box panel" id="login-box">
+        <span class="logo-tile login-logo"><svg class="icon"><use href="#i-lock"/></svg></span>
+        <h1>Unlock your vault</h1>
+        <p class="login-sub">Enter your master password to continue</p>
+        <div class="input-wrap">
+          <input
+            class="input"
+            type="password"
+            id="master-pw"
+            placeholder="Master password"
+            autocomplete="current-password"
+            onkeydown="if(event.key==='Enter') unlock()"
+            autofocus
+          />
+          <button class="icon-btn" type="button" onclick="togglePwField('master-pw', this)" title="Show password" aria-label="Show password">
+            <svg class="icon"><use href="#i-eye"/></svg>
+          </button>
+        </div>
+        <button class="btn btn-primary btn-block" id="unlock-btn" onclick="unlock()">Unlock</button>
         <p class="error-msg" id="login-error"></p>
+        <p class="login-foot">
+          <svg class="icon"><use href="#i-lock"/></svg>
+          Encrypted in your browser — your password never leaves this device
+        </p>
       </div>
-    </div>
+    </main>
 
     <!-- ── Vault ──────────────────────────────────────────────── -->
     <div id="vault">
-      <header>
-        <h1>🔐 Password Manager</h1>
-        <div class="header-right">
-          <button class="btn btn-ghost" onclick="toggleAddForm()">+ Add Entry</button>
-          <button class="btn btn-ghost" onclick="signOut()">Sign out</button>
+      <header class="topbar">
+        <a class="brand" href="/" title="Back to dashboard">
+          <span class="logo-tile"><svg class="icon"><use href="#i-lock"/></svg></span>
+          <span>Vault</span>
+        </a>
+        <div class="topbar-actions">
+          <a class="btn btn-ghost" href="/" title="Dashboard">
+            <svg class="icon"><use href="#i-home"/></svg><span class="hide-sm">Dashboard</span>
+          </a>
+          <button class="btn btn-ghost" onclick="signOut()" title="Lock vault">
+            <svg class="icon"><use href="#i-logout"/></svg><span class="hide-sm">Lock</span>
+          </button>
         </div>
       </header>
 
-      <!-- Add entry form -->
-      <div class="card" id="add-card" style="display:none">
-        <div class="card-header">
-          <h2>New Entry</h2>
-        </div>
-        <div class="card-body">
-          <div class="form-grid">
-            <div class="form-field">
-              <label>Site / App</label>
-              <input class="input" id="f-site" placeholder="e.g. GitHub" style="margin:0" />
-            </div>
-            <div class="form-field">
-              <label>Username / Email</label>
-              <input class="input" id="f-user" placeholder="e.g. alex@email.com" style="margin:0" />
-            </div>
-            <div class="form-field">
-              <label>Password</label>
-              <input class="input" id="f-pass" type="password" placeholder="Password" style="margin:0" />
-            </div>
-            <div class="form-field">
-              <label>Description</label>
-              <input class="input" id="f-desc" placeholder="Optional note" style="margin:0" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" id="save-btn" onclick="saveEntry()" style="width:auto">Save</button>
-            <button class="btn btn-ghost" onclick="cancelAdd()">Cancel</button>
-            <p class="error-msg" id="save-error" style="margin:0;line-height:1"></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Entries -->
-      <div class="card">
-        <div class="card-header">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <h2>Saved Passwords</h2>
-            <span class="badge" id="entry-count">0</span>
-          </div>
+      <div class="toolbar">
+        <div class="search">
+          <svg class="icon"><use href="#i-search"/></svg>
           <input
-            class="search-input"
+            class="input"
             id="search"
             type="search"
-            placeholder="Search…"
+            placeholder="Search passwords…"
+            autocomplete="off"
             oninput="filterEntries()"
           />
         </div>
-        <div id="entries-body">
-          <div class="loading">Loading...</div>
+        <button class="btn btn-primary" onclick="openEditor()">
+          <svg class="icon"><use href="#i-plus"/></svg>New entry
+        </button>
+      </div>
+
+      <div class="list-head">
+        <span><span id="entry-count">0</span> passwords</span>
+        <span class="list-hint" id="list-hint">Drag <svg class="icon"><use href="#i-grip"/></svg> to reorder</span>
+      </div>
+
+      <div class="panel list" id="entries-body">
+        <div class="state">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Add / edit entry ───────────────────────────────────── -->
+    <div class="modal-overlay" id="editor" hidden onclick="if(event.target===this)closeEditor()">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+        <div class="modal-head">
+          <span class="logo-tile" id="editor-icon"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <h2 id="editor-title">New entry</h2>
+          <p id="editor-sub">Encrypted before it leaves your browser</p>
+        </div>
+        <form class="modal-form" onsubmit="event.preventDefault(); saveEntry()">
+          <div class="field">
+            <label for="f-site">Site / App</label>
+            <input class="input" id="f-site" placeholder="e.g. GitHub" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-user">Username / Email</label>
+            <input class="input" id="f-user" placeholder="e.g. alex@email.com" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-pass">Password</label>
+            <div class="input-wrap">
+              <input class="input mono" id="f-pass" type="password" placeholder="Password" autocomplete="new-password" />
+              <button class="icon-btn" type="button" onclick="togglePwField('f-pass', this)" title="Show password" aria-label="Show password">
+                <svg class="icon"><use href="#i-eye"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-desc">Note <span class="optional">optional</span></label>
+            <input class="input" id="f-desc" placeholder="e.g. personal account" autocomplete="off" />
+          </div>
+          <p class="error-msg" id="save-error"></p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" onclick="closeEditor()">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="save-btn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Delete confirmation ────────────────────────────────── -->
+    <div class="modal-overlay" id="confirm" hidden onclick="if(event.target===this)closeConfirm()">
+      <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal-head">
+          <span class="logo-tile danger"><svg class="icon"><use href="#i-trash"/></svg></span>
+          <h2 id="confirm-title">Delete entry?</h2>
+          <p id="confirm-text">This can't be undone.</p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+          <button class="btn btn-danger" id="confirm-btn" onclick="confirmDelete()">Delete</button>
         </div>
       </div>
     </div>
 
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status"></div>
 
     <!-- Load order matters: crypto first (no deps), then state, then vault logic, then auth -->
     <script src="crypto.js"></script>

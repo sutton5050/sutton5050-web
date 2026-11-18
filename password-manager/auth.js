@@ -26,6 +26,9 @@ async function unlock() {
 
     if (!res.ok) {
       errEl.textContent = "Incorrect password";
+      const box = document.getElementById("login-box");
+      box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+      document.getElementById("master-pw").select();
       return;
     }
 
@@ -37,6 +40,7 @@ async function unlock() {
 
     document.getElementById("login").style.display = "none";
     document.getElementById("vault").style.display = "block";
+    document.getElementById("master-pw").value = "";
     loadEntries();
   } catch (e) {
     errEl.textContent = "Login failed — " + e.message;
@@ -50,6 +54,9 @@ function signOut() {
   authToken = "";
   encryptionKey = null;
   allEntries = [];
+  closeEditor();
+  closeConfirm();
+  document.getElementById("entries-body").innerHTML = "";
   document.getElementById("master-pw").value = "";
   document.getElementById("search").value = "";
   document.getElementById("vault").style.display = "none";

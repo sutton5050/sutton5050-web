@@ -124,6 +124,8 @@ async function modalUnlock() {
 
     if (!res.ok) {
       errEl.textContent = "Incorrect password";
+      const box = document.querySelector("#auth-modal .modal-box");
+      box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
       btn.disabled = false;
       btn.textContent = "Unlock";
       return;
@@ -240,7 +242,8 @@ async function findCredential(searchTerm) {
 
 function showDashToast(msg) {
   const el = document.getElementById("dash-toast");
-  el.textContent = msg;
+  el.textContent = msg.replace(/\s*✓$/, "");
+  el.classList.toggle("is-error", /unavailable|could not|failed/i.test(msg));
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2500);
 }
