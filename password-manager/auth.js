@@ -54,6 +54,7 @@ function signOut() {
   authToken = "";
   encryptionKey = null;
   allEntries = [];
+  activeCategory = null;
   closeEditor();
   closeConfirm();
   document.getElementById("entries-body").innerHTML = "";

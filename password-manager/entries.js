@@ -1,10 +1,13 @@
 // ── Entries ───────────────────────────────────────────────────────────────────
-// Vault CRUD, search/filter, rendering, editing and drag-to-reorder.
+// Vault CRUD, search/filter, categories, favourites, rendering, editing and
+// drag-to-reorder. Category and favourite live inside each entry's encrypted
+// data, so the server never sees them.
 // Depends on: app.js (state), crypto.js (decrypt, encrypt, esc)
 
 const MASK = "••••••••";
 let editingId = null;   // id of the entry open in the editor, null when adding
 let deletingId = null;  // id awaiting delete confirmation
+let activeCategory = null; // category chip selected: null = All, "" = Uncategorised
 
 function api(path, opts = {}) {
   return fetch(`${API_URL}${path}`, {
@@ -42,23 +45,85 @@ async function loadEntries() {
 
 // ── Search ────────────────────────────────────────────────────────────────────
 
+function catOf(entry) {
+  return (entry.category || "").trim();
+}
+
+// Map of category name → entry count ("" = uncategorised)
+function categoryCounts() {
+  const counts = new Map();
+  for (const e of allEntries) counts.set(catOf(e), (counts.get(catOf(e)) || 0) + 1);
+  return counts;
+}
+
+// Named categories, alphabetical
+function categoryNames(counts = categoryCounts()) {
+  return [...counts.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+
 function filterEntries() {
   const q = document.getElementById("search").value.trim().toLowerCase();
   const list = document.getElementById("entries-body");
-  list.classList.toggle("is-filtered", !!q);
-  document.getElementById("list-hint").hidden = !!q || allEntries.length < 2;
+  const counts = categoryCounts();
+  if (activeCategory !== null && !counts.has(activeCategory)) activeCategory = null;
+  renderChips(counts);
 
-  if (!q) {
-    renderEntries(allEntries);
-    return;
+  let shown = allEntries;
+  if (activeCategory !== null) shown = shown.filter((e) => catOf(e) === activeCategory);
+  if (q) {
+    shown = shown.filter((e) =>
+      (e.site || "").toLowerCase().includes(q) ||
+      (e.username || "").toLowerCase().includes(q) ||
+      (e.description || "").toLowerCase().includes(q) ||
+      catOf(e).toLowerCase().includes(q)
+    );
   }
-  const filtered = allEntries.filter((e) =>
-    (e.site || "").toLowerCase().includes(q) ||
-    (e.username || "").toLowerCase().includes(q) ||
-    (e.description || "").toLowerCase().includes(q)
-  );
-  renderEntries(filtered);
+  // Favourites first; otherwise keep the saved order
+  shown = [...shown.filter((e) => e.favourite), ...shown.filter((e) => !e.favourite)];
+
+  list.classList.toggle("is-filtered", !!q);
+  document.getElementById("list-hint").hidden = !!q || shown.length < 2;
+  renderEntries(shown);
 }
+
+// ── Category chips ────────────────────────────────────────────────────────────
+
+// Categories take distinct colours from a fixed palette (by alphabetical
+// position) so a handful of categories never end up looking alike
+const CATEGORY_HUES = [212, 152, 36, 278, 350, 186, 20, 322];
+function catHue(name) {
+  const i = categoryNames().indexOf(name);
+  return i === -1 ? hueFor(name) : CATEGORY_HUES[i % CATEGORY_HUES.length];
+}
+
+function renderChips(counts) {
+  const bar = document.getElementById("chips");
+  const names = categoryNames(counts);
+  bar.hidden = names.length === 0; // nothing to filter until a category exists
+  if (bar.hidden) return;
+
+  const chip = (label, value, count, hue) => {
+    const active = value === activeCategory;
+    return `<button class="chip${active ? " is-active" : ""}" aria-pressed="${active}"
+      ${value === null ? "data-all" : `data-cat="${esc(value)}"`}
+      ${hue !== undefined ? `style="--h:${hue}"` : ""}>
+      ${hue !== undefined ? '<span class="chip-dot"></span>' : ""}${esc(label)}<span class="chip-count">${count}</span>
+    </button>`;
+  };
+
+  bar.innerHTML = [
+    chip("All", null, allEntries.length),
+    ...names.map((n) => chip(n, n, counts.get(n), catHue(n))),
+    counts.has("") ? chip("Uncategorised", "", counts.get("")) : "",
+  ].join("");
+}
+
+document.getElementById("chips").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".chip");
+  if (!btn) return;
+  activeCategory = btn.hasAttribute("data-all") ? null : btn.dataset.cat;
+  filterEntries();
+});
 
 // ── Render ────────────────────────────────────────────────────────────────────
 
@@ -90,12 +155,17 @@ function renderEntries(entries) {
     .map((e, i) => {
       const site = e.site || "—";
       const letter = (site.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase();
+      const cat = catOf(e);
+      const pill = cat && activeCategory === null
+        ? `<span class="cat-pill" style="--h:${catHue(cat)}">${esc(cat)}</span>` : "";
+      const star = e.favourite
+        ? `<svg class="icon fav-star" aria-label="Favourite"><use href="#i-star"/></svg>` : "";
       return `
-      <div class="entry" data-id="${esc(e.id)}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      <div class="entry" data-id="${esc(e.id)}" data-fav="${e.favourite ? 1 : 0}" style="animation-delay:${Math.min(i, 12) * 25}ms">
         <button class="grip" data-action="grip" title="Drag to reorder (or use ↑ ↓ keys)" aria-label="Reorder ${esc(site)}">${icon("grip")}</button>
         <span class="avatar" style="--h:${hueFor(site)}" aria-hidden="true">${esc(letter)}</span>
         <div class="entry-main">
-          <div class="entry-site">${esc(site)}</div>
+          <div class="entry-site"><span class="entry-name">${esc(site)}</span>${star}${pill}</div>
           <div class="entry-sub">
             <button class="entry-user" data-action="copy-user" title="Copy username">${esc(e.username || "—")}</button>
             ${e.description ? `<span class="entry-note">${esc(e.description)}</span>` : ""}
@@ -109,6 +179,7 @@ function renderEntries(entries) {
         <div class="menu-wrap">
           <button class="icon-btn" data-action="menu" title="More" aria-label="More actions" aria-haspopup="menu">${icon("more")}</button>
           <div class="menu" role="menu" hidden>
+            <button role="menuitem" data-action="fav">${icon("star")}${e.favourite ? "Remove from favourites" : "Add to favourites"}</button>
             <button role="menuitem" data-action="edit">${icon("pencil")}Edit</button>
             <button role="menuitem" class="danger" data-action="delete">${icon("trash")}Delete</button>
           </div>
@@ -134,6 +205,7 @@ document.getElementById("entries-body").addEventListener("click", (ev) => {
     case "copy": return copyText(entry.password, "Password copied", btn);
     case "copy-user": return copyText(entry.username, "Username copied");
     case "menu": return toggleMenu(row);
+    case "fav": closeMenus(); return toggleFavourite(entry);
     case "edit": closeMenus(); return openEditor(entry);
     case "delete": closeMenus(); return askDelete(entry);
   }
@@ -197,13 +269,19 @@ document.addEventListener("keydown", (ev) => {
 
 // ── Add / edit ────────────────────────────────────────────────────────────────
 
-const FIELDS = { site: "f-site", username: "f-user", password: "f-pass", description: "f-desc" };
+const FIELDS = {
+  site: "f-site", username: "f-user", password: "f-pass", category: "f-cat", description: "f-desc",
+};
 
 function openEditor(entry) {
   editingId = entry ? entry.id : null;
   for (const [key, id] of Object.entries(FIELDS)) {
     document.getElementById(id).value = entry ? entry[key] || "" : "";
   }
+  // New entries default to the category currently being viewed
+  if (!entry && activeCategory) document.getElementById("f-cat").value = activeCategory;
+  renderCategorySuggestions();
+
   const pw = document.getElementById("f-pass");
   pw.type = "password";
   pw.nextElementSibling.innerHTML = icon("eye");
@@ -222,11 +300,61 @@ function closeEditor() {
   editingId = null;
 }
 
+// Clickable chips under the category field for categories already in use
+function renderCategorySuggestions() {
+  const names = categoryNames();
+  const current = normaliseCategory(document.getElementById("f-cat").value).toLowerCase();
+  document.getElementById("cat-suggest").innerHTML = names
+    .map((n) => `<button type="button" class="chip chip-sm${n.toLowerCase() === current ? " is-active" : ""}"
+      data-cat="${esc(n)}" style="--h:${catHue(n)}"><span class="chip-dot"></span>${esc(n)}</button>`)
+    .join("");
+}
+
+document.getElementById("cat-suggest").addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".chip");
+  if (!btn) return;
+  const input = document.getElementById("f-cat");
+  // Clicking the selected category again clears it
+  input.value = btn.classList.contains("is-active") ? "" : btn.dataset.cat;
+  renderCategorySuggestions();
+});
+document.getElementById("f-cat").addEventListener("input", renderCategorySuggestions);
+
+// Tidies spacing and reuses the existing spelling of a category ("work" → "Work")
+function normaliseCategory(raw) {
+  const clean = raw.trim().replace(/\s+/g, " ");
+  return categoryNames().find((n) => n.toLowerCase() === clean.toLowerCase()) || clean;
+}
+
+// Encrypts an entry's fields and saves them (PUT when id is given, else POST)
+async function storeEntry(data, id) {
+  const { iv, ciphertext } = await encrypt(data, encryptionKey);
+  const body = JSON.stringify({ encrypted_data: ciphertext, iv });
+  const res = id
+    ? await api(`/entries/${encodeURIComponent(id)}`, { method: "PUT", body })
+    : await api("/entries", { method: "POST", body });
+  if (!res.ok) throw new Error("Save failed");
+}
+
+async function toggleFavourite(entry) {
+  const { id, ...data } = entry;
+  try {
+    await storeEntry({ ...data, favourite: !entry.favourite }, id);
+    await loadEntries();
+    showToast(entry.favourite ? "Removed from favourites" : "Added to favourites");
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
 async function saveEntry() {
   const site = document.getElementById("f-site").value.trim();
   const username = document.getElementById("f-user").value.trim();
   const password = document.getElementById("f-pass").value;
   const description = document.getElementById("f-desc").value.trim();
+  const category = normaliseCategory(document.getElementById("f-cat").value);
+  const existing = editingId && allEntries.find((e) => e.id === editingId);
+  const favourite = !!(existing && existing.favourite);
   const errEl = document.getElementById("save-error");
   const btn = document.getElementById("save-btn");
   const label = btn.textContent;
@@ -241,18 +369,11 @@ async function saveEntry() {
   btn.textContent = "Saving…";
 
   try {
-    const { iv, ciphertext } = await encrypt(
-      { site, username, password, description },
-      encryptionKey
-    );
-    const body = JSON.stringify({ encrypted_data: ciphertext, iv });
-    const res = editingId
-      ? await api(`/entries/${encodeURIComponent(editingId)}`, { method: "PUT", body })
-      : await api("/entries", { method: "POST", body });
-
-    if (!res.ok) throw new Error("Save failed");
+    await storeEntry({ site, username, password, description, category, favourite }, editingId);
 
     const wasEdit = !!editingId;
+    // If viewing another category, switch to the one the entry is now in
+    if (activeCategory !== null && activeCategory !== category) activeCategory = category;
     closeEditor();
     await loadEntries();
     showToast(wasEdit ? "Changes saved" : "Entry saved");
@@ -328,10 +449,11 @@ async function confirmDelete() {
     for (;;) {
       const prev = row.previousElementSibling;
       const next = row.nextElementSibling;
-      if (dy < 0 && prev && dy < -prev.offsetHeight / 2) {
+      // Rows only move within their group (favourites stay above the rest)
+      if (dy < 0 && prev && prev.dataset.fav === row.dataset.fav && dy < -prev.offsetHeight / 2) {
         swap(prev, row, prev);
         drag.startY -= prev.offsetHeight;
-      } else if (dy > 0 && next && dy > next.offsetHeight / 2) {
+      } else if (dy > 0 && next && next.dataset.fav === row.dataset.fav && dy > next.offsetHeight / 2) {
         swap(row, next, next);
         drag.startY += next.offsetHeight;
       } else break;
@@ -364,8 +486,11 @@ async function confirmDelete() {
     ev.preventDefault();
     const row = grip.closest(".entry");
     const before = currentOrder();
-    if (ev.key === "ArrowUp" && row.previousElementSibling) swap(row.previousElementSibling, row, row.previousElementSibling);
-    if (ev.key === "ArrowDown" && row.nextElementSibling) swap(row, row.nextElementSibling, row.nextElementSibling);
+    const prev = row.previousElementSibling;
+    const next = row.nextElementSibling;
+    const same = (el) => el && el.dataset.fav === row.dataset.fav;
+    if (ev.key === "ArrowUp" && same(prev)) swap(prev, row, prev);
+    if (ev.key === "ArrowDown" && same(next)) swap(row, next, next);
     grip.focus();
     commitOrder(before);
   });
@@ -391,8 +516,12 @@ async function confirmDelete() {
   function commitOrder(before) {
     const after = currentOrder();
     if (after.join() === before.join()) return;
+    // Only the visible rows were reordered (a category may be selected), so
+    // drop them back into the slots they occupied in the full list
     const byId = new Map(allEntries.map((e) => [e.id, e]));
-    allEntries = after.map((id) => byId.get(id)).filter(Boolean);
+    const visible = new Set(after);
+    let k = 0;
+    allEntries = allEntries.map((e) => (visible.has(e.id) ? byId.get(after[k++]) : e));
 
     // Debounce so a burst of arrow-key moves becomes one save
     clearTimeout(saveTimer);

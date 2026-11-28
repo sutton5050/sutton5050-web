@@ -200,11 +200,34 @@ body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: non
 
 .entry-main { min-width: 0; }
 .entry-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   font-weight: 600;
   font-size: 0.95rem;
+}
+.entry-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.fav-star {
+  width: 14px;
+  height: 14px;
+  fill: #fbbf24;
+  stroke: #fbbf24;
+  margin-left: -2px;
+}
+.cat-pill {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: hsl(var(--h) 70% 60% / 0.12);
+  color: hsl(var(--h) 80% 75%);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.5;
 }
 .entry-sub {
   display: flex;
@@ -256,6 +279,7 @@ body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: non
   z-index: 20;
   min-width: 150px;
   padding: 5px;
+  white-space: nowrap;
   background: var(--surface-solid);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
@@ -282,6 +306,60 @@ body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: non
 .menu button .icon { width: 15px; height: 15px; color: var(--text-2); }
 .menu button.danger, .menu button.danger .icon { color: #fb7185; }
 .menu button.danger:hover { background: var(--danger-soft); }
+
+/* ── Category chips ────────────────────────────────────────── */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin: -4px 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* let chips scroll edge-to-edge without a clipped focus ring */
+  padding: 4px 2px;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chips[hidden] { display: none; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.83rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.chip:hover { background: var(--surface-hover); border-color: var(--border-strong); color: var(--text); }
+.chip.is-active {
+  background: var(--accent-soft);
+  border-color: rgba(91, 140, 255, 0.45);
+  color: var(--text);
+}
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--h) 75% 65%);
+}
+.chip-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.chip.is-active .chip-count { color: var(--text-2); }
+
+/* Category suggestions under the editor field */
+.cat-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-suggest:empty { display: none; }
+.chip-sm { height: 26px; padding: 0 10px; font-size: 0.78rem; gap: 6px; }
 
 /* Empty / loading / error */
 .state {
@@ -323,5 +401,6 @@ body.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: non
   .menu-wrap { grid-area: menu; }
   .entry + .entry::before { left: 66px; }
   .entry-note { display: none; }
+  .chips { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
   .pw-text { min-width: 0; flex: 1; }
 }

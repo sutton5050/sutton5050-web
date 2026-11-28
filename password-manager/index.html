@@ -29,6 +29,7 @@
       <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
       <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></symbol>
       <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></symbol>
     </svg>
 
@@ -95,6 +96,8 @@
         </button>
       </div>
 
+      <div class="chips" id="chips" role="toolbar" aria-label="Filter by category" hidden></div>
+
       <div class="list-head">
         <span><span id="entry-count">0</span> passwords</span>
         <span class="list-hint" id="list-hint">Drag <svg class="icon"><use href="#i-grip"/></svg> to reorder</span>
@@ -130,6 +133,11 @@
                 <svg class="icon"><use href="#i-eye"/></svg>
               </button>
             </div>
+          </div>
+          <div class="field">
+            <label for="f-cat">Category <span class="optional">optional</span></label>
+            <input class="input" id="f-cat" placeholder="e.g. Work, Personal, Finance" autocomplete="off" maxlength="40" />
+            <div class="cat-suggest" id="cat-suggest"></div>
           </div>
           <div class="field">
             <label for="f-desc">Note <span class="optional">optional</span></label>
